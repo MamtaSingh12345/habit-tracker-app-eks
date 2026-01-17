@@ -22,24 +22,11 @@ spec:
         role: frontend
     spec:
       containers:
-      - name: frontend
-        image: public.ecr.aws/w8u5e4v2/workshop-frontend:v1
-        imagePullPolicy: Always
-        env:
-          - name: REACT_APP_BACKEND_URL
-            value: "http://app.sandipdas.in/api/tasks" #$API_ELB_PUBLIC_FQDN #add your API_Load_Balancer DNS manually here if app does not run
-        ports:
-        - containerPort: 3000
-        # livenessProbe:
-        #   httpGet:
-        #     path: /
-        #     port: 3000
-        #   initialDelaySeconds: 2
-        #   periodSeconds: 5
-        # readinessProbe:
-        #   httpGet:
-        #      path: /
-        #      port: 3000
-        #   initialDelaySeconds: 5
-        #   periodSeconds: 5
-        #   successThreshold: 1
+        - name: frontend
+          image: habit-tracker-frontend:latest
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: REACT_APP_BACKEND_URL
+              value: "http://localhost/api/tasks"
+          ports:
+            - containerPort: 3000

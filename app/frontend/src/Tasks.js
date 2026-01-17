@@ -7,15 +7,39 @@ import {
 } from "./services/taskServices";
 
 class Tasks extends Component {
-    state = { tasks: [], currentTask: "" };
+    _isMounted = false;
+
+    state = {
+        tasks: [],
+        currentTask: "",
+    };
 
     async componentDidMount() {
+        this._isMounted = true;
+
         try {
-            const { data } = await getTasks();
-            this.setState({ tasks: data });
-        } catch (error) {
-            console.log(error);
+        const response = await getTasks();
+
+        const data = response.data;
+
+        // Force array only
+        if (Array.isArray(data)) {
+        this.setState({ tasks: data });
+        } else {
+        console.error("API did not return array:", data);
+        this.setState({ tasks: [] });
         }
+
+        } catch (error) {
+        console.error("Fetch error:", error);
+        this.setState({ tasks: [] });
+        }
+    }
+
+
+
+    componentWillUnmount() {
+        this._isMounted = false;
     }
 
     handleChange = ({ currentTarget: input }) => {
@@ -27,42 +51,40 @@ class Tasks extends Component {
         const originalTasks = this.state.tasks;
         try {
             const { data } = await addTask({ task: this.state.currentTask });
-            const tasks = originalTasks;
-            tasks.push(data);
-            this.setState({ tasks, currentTask: "" });
+            if (this._isMounted) {
+                this.setState({ tasks: [...originalTasks, data], currentTask: "" });
+            }
         } catch (error) {
-            console.log(error);
+            console.error("Failed to add task:", error);
         }
     };
 
-    handleUpdate = async (currentTask) => {
+    handleUpdate = async (taskId) => {
         const originalTasks = this.state.tasks;
         try {
             const tasks = [...originalTasks];
-            const index = tasks.findIndex((task) => task._id === currentTask);
-            tasks[index] = { ...tasks[index] };
-            tasks[index].completed = !tasks[index].completed;
-            this.setState({ tasks });
-            await updateTask(currentTask, {
-                completed: tasks[index].completed,
-            });
+            const index = tasks.findIndex((task) => task._id === taskId);
+            if (index === -1) return;
+
+            tasks[index] = { ...tasks[index], completed: !tasks[index].completed };
+            if (this._isMounted) this.setState({ tasks });
+
+            await updateTask(taskId, { completed: tasks[index].completed });
         } catch (error) {
-            this.setState({ tasks: originalTasks });
-            console.log(error);
+            if (this._isMounted) this.setState({ tasks: originalTasks });
+            console.error("Failed to update task:", error);
         }
     };
 
-    handleDelete = async (currentTask) => {
+    handleDelete = async (taskId) => {
         const originalTasks = this.state.tasks;
         try {
-            const tasks = originalTasks.filter(
-                (task) => task._id !== currentTask
-            );
-            this.setState({ tasks });
-            await deleteTask(currentTask);
+            const tasks = originalTasks.filter((task) => task._id !== taskId);
+            if (this._isMounted) this.setState({ tasks });
+            await deleteTask(taskId);
         } catch (error) {
-            this.setState({ tasks: originalTasks });
-            console.log(error);
+            if (this._isMounted) this.setState({ tasks: originalTasks });
+            console.error("Failed to delete task:", error);
         }
     };
 }

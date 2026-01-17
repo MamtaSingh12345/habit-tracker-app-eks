@@ -5,9 +5,10 @@ metadata:
   name: api
   namespace: workshop
 spec:
-  ports:
-  - port: 8080
-    protocol: TCP
-  type: ClusterIP
+  type: LoadBalancer
   selector:
-   role: api
+    role: api
+  ports:
+    - port: 8080
+      targetPort: 8080
+
